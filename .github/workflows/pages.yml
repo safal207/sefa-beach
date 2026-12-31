@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'portfolio-demo/**'
+      - 'full-demo/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -29,6 +30,7 @@ jobs:
       - name: Validate isolated portfolio demo
         run: |
           if [ -f portfolio-demo/index.html ]; then node portfolio-demo/verify.cjs; fi
+          if [ -f full-demo/index.html ]; then node full-demo/verify.cjs; fi
   publish:
     if: github.event_name != 'pull_request'
     needs: validate-portfolio
@@ -61,6 +63,9 @@ jobs:
           if (root/'portfolio-demo'/'index.html').is_file():
               (public/'portfolio-demo').mkdir(exist_ok=True)
               shutil.copyfile(root/'portfolio-demo'/'index.html', public/'portfolio-demo'/'index.html')
+          if (root/'full-demo'/'index.html').is_file():
+              (public/'full-demo').mkdir(exist_ok=True)
+              shutil.copyfile(root/'full-demo'/'index.html', public/'full-demo'/'index.html')
           PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -87,4 +92,9 @@ jobs:
             curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --max-time 20 "$base/portfolio-demo/" -o /tmp/sefa-portfolio.html
             grep -q 'Independent demo · not official' /tmp/sefa-portfolio.html
             cmp _site/portfolio-demo/index.html /tmp/sefa-portfolio.html
+          fi
+          if [ -f _site/full-demo/index.html ]; then
+            curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --max-time 20 "$base/full-demo/" -o /tmp/sefa-full.html
+            grep -q 'Independent demo · not official · no order is submitted' /tmp/sefa-full.html
+            cmp _site/full-demo/index.html /tmp/sefa-full.html
           fi
