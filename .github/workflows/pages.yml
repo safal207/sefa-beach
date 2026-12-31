@@ -3,6 +3,11 @@ name: Sefa Beach Pages deployment
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portfolio-demo/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +20,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-portfolio:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate isolated portfolio demo
+        run: |
+          if [ -f portfolio-demo/index.html ]; then node portfolio-demo/verify.cjs; fi
   publish:
+    if: github.event_name != 'pull_request'
+    needs: validate-portfolio
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -42,6 +58,9 @@ jobs:
           public.mkdir(exist_ok=True)
           for name in ('index.html', 'revenue-dashboard-local.html', 'menu-baseline.json', 'sales-lines-template.csv', '.nojekyll'):
               shutil.copyfile(root/name, public/name)
+          if (root/'portfolio-demo'/'index.html').is_file():
+              (public/'portfolio-demo').mkdir(exist_ok=True)
+              shutil.copyfile(root/'portfolio-demo'/'index.html', public/'portfolio-demo'/'index.html')
           PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -64,3 +83,8 @@ jobs:
           grep -q 'quickOptions' /tmp/sefa-index.html
           curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --max-time 20 "$base/revenue-dashboard-local.html" -o /tmp/sefa-revenue.html
           grep -qi 'Sefa' /tmp/sefa-revenue.html
+          if [ -f _site/portfolio-demo/index.html ]; then
+            curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --max-time 20 "$base/portfolio-demo/" -o /tmp/sefa-portfolio.html
+            grep -q 'Independent demo · not official' /tmp/sefa-portfolio.html
+            cmp _site/portfolio-demo/index.html /tmp/sefa-portfolio.html
+          fi
